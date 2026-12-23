@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Timeline">
+<meta name="theme-color" content="#f5f1e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161c" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="fonts/fonts.css">
+<title>Library Timeline</title>
+<style>
+:root{
+  --bg:#f5f1e8;--surface:#fffcf6;--ink:#1e1c19;--muted:#6d675d;--line:#ddd5c6;--soft:#ece6d9;
+  --accent:#23303f;--accent-ink:#fffcf6;--gold:#b8862e;--good:#2d7a4a;--good-soft:#e2f0e5;--bad:#a8432f;--bad-soft:#f6e2dc;
+  --display:'Noto Serif Display',Georgia,serif;--body:'Noto Sans',system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14161c;--surface:#1c1f27;--ink:#ebe6dc;--muted:#9c978d;--line:#30343f;--soft:#242832;
+  --accent:#d9dee6;--accent-ink:#14161c;--gold:#e0b45c;--good:#7ccb98;--good-soft:#1b3326;--bad:#ee9a86;--bad-soft:#3d221c;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+body{min-height:100vh;min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:600px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 24px}
+header.top{margin:6px 0 14px}
+header.top h1{font:600 32px/1.05 var(--display);margin:0;letter-spacing:-.01em}
+header.top .sub{color:var(--muted);font-size:14px;margin-top:5px}
+.hidden{display:none!important}
+.muted{color:var(--muted)}.small{font-size:13px}
+
+/* filters */
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 10px;margin:0 -16px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:14px;white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:50%;flex:none}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--accent-ink)}
+.eras{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 6px;padding:0 16px 4px;scrollbar-width:none}
+.eras::-webkit-scrollbar{display:none}
+.eras button{flex:none;border:0;background:var(--soft);border-radius:8px;padding:5px 10px;font-size:13px;color:var(--muted)}
+
+/* timeline */
+.era{position:sticky;top:0;z-index:3;background:var(--bg);margin:18px -16px 6px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;font:600 19px var(--display);border-bottom:1px solid var(--line)}
+.era small{font:500 13px var(--body);color:var(--muted);margin-left:6px}
+.tl{position:relative;padding-left:22px}
+.tl::before{content:"";position:absolute;left:6px;top:0;bottom:0;width:2px;background:var(--line);border-radius:2px}
+.ev{position:relative;margin:10px 0}
+.ev .node{position:absolute;left:-22px;top:16px;width:14px;height:14px;border-radius:50%;border:3px solid var(--bg);background:var(--c)}
+.ev .box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 16px;position:relative;overflow:hidden}
+.ev .box::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--rail)}
+.ev .head{display:block;width:100%;text-align:left;background:none;border:0;padding:0}
+.ev .when{font-size:12.5px;font-weight:600;letter-spacing:.03em;color:var(--muted)}
+.ev .t{font:600 18px/1.3 var(--display);margin:2px 0 4px}
+.tags{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted)}
+.tags span{display:flex;align-items:center;gap:5px}
+.tags i{width:8px;height:8px;border-radius:50%}
+.ev.open .box{border-color:var(--ink)}
+.more{margin-top:10px;font-size:15.5px}
+.more p{margin:0 0 10px}
+.more h4{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-size:13.5px;text-align:left}
+.links button b{font-weight:600}
+.flash{animation:flash 1.4s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
+.empty{padding:30px 10px;text-align:center;color:var(--muted)}
+
+/* threads */
+.thread{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 15px;margin-bottom:10px}
+.thread b{font:600 19px var(--display)}
+.thread p{margin:4px 0 8px;color:var(--muted);font-size:14.5px}
+.dots{display:flex;gap:4px;align-items:center}
+.dots i{width:9px;height:9px;border-radius:50%}
+.dots span{font-size:12.5px;color:var(--muted);margin-left:6px}
+.back{border:0;background:none;color:var(--muted);font-size:15px;padding:4px 0;margin-bottom:4px}
+.gap{font-size:12.5px;color:var(--muted);margin:-2px 0 -2px 2px;font-style:italic}
+
+/* quiz */
+.qhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.qhead b{font:600 22px var(--display)}
+.qcards{display:grid;gap:12px}
+.qc{text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden;min-height:104px}
+.qc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--rail)}
+.qc .t{font:600 19px/1.3 var(--display)}
+.qc .tags{margin-top:8px}
+.qc .yr{display:none;font:600 15px var(--body);margin-top:8px}
+.done .qc .yr{display:block}
+.qc.right{border-color:var(--good);background:var(--good-soft)}
+.qc.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.or{text-align:center;color:var(--muted);font-size:13px;margin:-4px 0}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:12px;font-weight:600}
+.verdict.good{background:var(--good-soft);color:var(--good)}.verdict.bad{background:var(--bad-soft);color:var(--bad)}
+.verdict span{display:block;font-weight:400;color:var(--ink);margin-top:2px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-weight:600;font-size:17px;background:var(--accent);color:var(--accent-ink);margin-top:14px}
+.qfilter{margin-top:20px}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs button{flex:1;max-width:150px;border:0;background:none;padding:6px 4px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-current="page"]{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="v-time">
+  <header class="top"><h1>Library Timeline</h1><div class="sub" id="sub"></div></header>
+  <div class="filters" id="filters"></div>
+  <div class="eras" id="eras"></div>
+  <div id="timeline"></div>
+</section>
+
+<section id="v-threads" class="hidden">
+  <div id="threads"></div>
+</section>
+
+<section id="v-quiz" class="hidden">
+  <header class="top"><h1>Which came first?</h1><div class="sub">Tap the one that happened earlier</div></header>
+  <div class="qhead"><span class="muted">Streak <b id="qStreak">0</b></span><span class="muted">Best <b id="qBest">0</b></span></div>
+  <div id="quiz"></div>
+  <div class="qfilter"><div class="small muted" style="margin-bottom:8px">Quiz on</div><div class="filters" id="qfilters" style="flex-wrap:wrap;overflow:visible"></div></div>
+</section>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="time" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><circle cx="12" cy="7" r="2.2"/><circle cx="12" cy="16" r="2.2"/><path d="M14.5 7H20M4 16h5.5"/></svg>Timeline</button>
+  <button data-tab="threads"><svg viewBox="0 0 24 24"><path d="M3 7c5 0 5 10 10 10s5-10 8-10"/><path d="M3 17c4 0 5-6 9-6"/></svg>Threads</button>
+  <button data-tab="quiz"><svg viewBox="0 0 24 24"><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.4v.6"/><path d="M12 17v.1"/><circle cx="12" cy="12" r="9"/></svg>Quiz</button>
+</nav>
+
+<script src="events.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SUB=new Map(window.SUBJECTS.map(s=>[s.id,s])),THR=new Map(window.THREADS.map(t=>[t.id,t]));
+const E=window.EVENTS.map((e,i)=>Object.assign({i,id:"e"+i,approx:/c\.|–|early|onward/.test(e.when)},e));
+const ERAS=[{t:"Ancient world",from:-1e9,to:500},{t:"500–1800",from:500,to:1800},{t:"1800s",from:1800,to:1900},{t:"1900–1949",from:1900,to:1950},{t:"1950–1979",from:1950,to:1980},{t:"1980 to today",from:1980,to:1e9}];
+
+/* ---------- saved settings ---------- */
+const KEY="timeline.v1";
+let ST;try{ST=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){ST={};}
+ST=Object.assign({on:[],qon:[],best:0},ST);
+const saveST=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){}};
+
+/* ---------- helpers ---------- */
+const col=id=>(SUB.get(id)||{color:"#888"}).color;
+function rail(e){const c=e.s.map(col);if(c.length===1)return c[0];const step=100/c.length;return`linear-gradient(${c.map((x,i)=>`${x} ${i*step}% ${(i+1)*step}%`).join(",")})`;}
+const tags=e=>`<span class="tags">${e.s.map(s=>`<span><i style="background:${col(s)}"></i>${esc(SUB.get(s).name)}</span>`).join("")}</span>`;
+function yearsBetween(a,b){const n=Math.abs(Math.floor(b.y)-Math.floor(a.y));if(a.approx||b.approx){const step=n>=1000?100:n>=200?50:10,r=Math.round(n/step)*step;return n<10?"around the same time":`about ${r.toLocaleString("en-US")} years later`;}return n===0?"the same year":n===1?"a year later":`${n} years later`;}
+function meanwhile(e){
+  // nearby moments from other subjects: the weaving
+  const win=e.y<0?400:e.y<1500?150:30;
+  return E.filter(x=>x!==e&&!x.s.some(s=>e.s.includes(s))&&Math.abs(x.y-e.y)<=win).sort((a,b)=>Math.abs(a.y-e.y)-Math.abs(b.y-e.y)).slice(0,3);
+}
+
+/* ---------- timeline ---------- */
+let openId=null;
+function renderFilters(){
+  const all=!ST.on.length;
+  $("filters").innerHTML=`<button class="chip" data-f="" aria-pressed="${all}">All</button>`+window.SUBJECTS.map(s=>`<button class="chip" data-f="${s.id}" aria-pressed="${ST.on.includes(s.id)}"><i style="background:${s.color}"></i>${esc(s.name)}</button>`).join("");
+}
+$("filters").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;const f=b.dataset.f;
+  if(!f)ST.on=[];else ST.on=ST.on.includes(f)?ST.on.filter(x=>x!==f):[...ST.on,f];
+  saveST();renderFilters();renderTimeline();};
+function visible(){return E.filter(e=>!ST.on.length||e.s.some(s=>ST.on.includes(s)));}
+function evHtml(e){
+  const open=openId===e.id;
+  let more="";
+  if(open){
+    const mw=meanwhile(e),th=e.th.map(t=>THR.get(t));
+    more=`<div class="more"><p>${esc(e.d)}</p>
+      ${mw.length?`<h4>Meanwhile</h4><div class="links">${mw.map(x=>`<button data-jump="${x.id}"><b>${esc(x.when)}</b> · ${esc(x.t)}</button>`).join("")}</div>`:""}
+      ${th.length?`<h4>Part of</h4><div class="links">${th.map(t=>`<button data-thread="${t.id}">${esc(t.name)} →</button>`).join("")}</div>`:""}</div>`;
+  }
+  return `<div class="ev ${open?"open":""}" id="${e.id}" style="--c:${col(e.s[0])}"><i class="node"></i>
+    <div class="box" style="--rail:${rail(e)}"><button class="head" data-ev="${e.id}" aria-expanded="${open}"><span class="when" style="display:block">${esc(e.when)}</span><span class="t" style="display:block">${esc(e.t)}</span>${tags(e)}</button>${more}</div></div>`;
+}
+function renderTimeline(){
+  const vis=visible();
+  $("sub").textContent=ST.on.length?`${vis.length} of ${E.length} moments`:`${E.length} moments across your ${window.SUBJECTS.length} subjects`;
+  const groups=ERAS.map(er=>({er,list:vis.filter(e=>e.y>=er.from&&e.y<er.to)})).filter(g=>g.list.length);
+  $("eras").innerHTML=groups.map((g,i)=>`<button data-era="${i}">${esc(g.er.t)}</button>`).join("");
+  $("timeline").innerHTML=groups.length?groups.map((g,i)=>`<div class="era" id="era${i}">${esc(g.er.t)}<small>${g.list.length}</small></div><div class="tl">${g.list.map(evHtml).join("")}</div>`).join("")
+    :`<div class="empty">Nothing here. Tap All.</div>`;
+}
+$("eras").onclick=e=>{const b=e.target.closest("[data-era]");if(b)$("era"+b.dataset.era).scrollIntoView({behavior:"smooth"});};
+function jumpTo(id){
+  const ev=E.find(x=>x.id===id);
+  if(ST.on.length&&!ev.s.some(s=>ST.on.includes(s))){ST.on=[];saveST();renderFilters();}
+  openId=id;show("time");renderTimeline();
+  const el=$(id);el.scrollIntoView({block:"center"});el.querySelector(".box").classList.add("flash");
+}
+$("timeline").onclick=e=>{
+  const j=e.target.closest("[data-jump]");if(j){jumpTo(j.dataset.jump);return;}
+  const t=e.target.closest("[data-thread]");if(t){openThread(t.dataset.thread);return;}
+  const b=e.target.closest("[data-ev]");if(!b)return;
+  const id=b.dataset.ev;openId=openId===id?null:id;
+  const el=$(id);el.outerHTML=evHtml(E.find(x=>x.id===id));
+  document.querySelectorAll(".ev.open").forEach(x=>{if(x.id!==openId){x.outerHTML=evHtml(E.find(y=>y.id===x.id));}});
+};
+
+/* ---------- threads ---------- */
+function renderThreads(){
+  $("threads").innerHTML=`<header class="top"><h1>Threads</h1><div class="sub">Stories that run across your subjects</div></header>`+
+    window.THREADS.map(t=>{const list=E.filter(e=>e.th.includes(t.id)),subs=[...new Set(list.flatMap(e=>e.s))];
+      return `<button class="thread" data-thread="${t.id}"><b>${esc(t.name)}</b><p>${esc(t.d)}</p>
+        <div class="dots">${subs.map(s=>`<i style="background:${col(s)}"></i>`).join("")}<span>${list.length} moments · ${esc(list[0].when)} to ${esc(list[list.length-1].when)}</span></div></button>`;}).join("");
+}
+function openThread(id){
+  const t=THR.get(id),list=E.filter(e=>e.th.includes(id));
+  show("threads");
+  $("threads").innerHTML=`<button class="back" data-back>‹ Threads</button><header class="top"><h1>${esc(t.name)}</h1><div class="sub">${esc(t.d)}</div></header>
+    <div class="tl">${list.map((e,i)=>`${i?`<div class="gap">${yearsBetween(list[i-1],e)}</div>`:""}
+      <div class="ev" style="--c:${col(e.s[0])}"><i class="node"></i><div class="box" style="--rail:${rail(e)}"><button class="head" data-jump="${e.id}">
+      <span class="when" style="display:block">${esc(e.when)}</span><span class="t" style="display:block">${esc(e.t)}</span><span class="more" style="display:block;margin:4px 0 8px;font-size:15px">${esc(e.d)}</span>${tags(e)}</button></div></div>`).join("")}</div>`;
+  window.scrollTo(0,0);
+}
+$("threads").onclick=e=>{
+  if(e.target.closest("[data-back]")){renderThreads();window.scrollTo(0,0);return;}
+  const j=e.target.closest("[data-jump]");if(j){jumpTo(j.dataset.jump);return;}
+  const t=e.target.closest("[data-thread]");if(t)openThread(t.dataset.thread);
+};
+
+/* ---------- quiz ---------- */
+let QZ=null,streak=0;
+function fair(a,b){
+  // only ask when the answer is clear: approximate dates need a wide gap
+  const gap=Math.abs(a.y-b.y);
+  if(a.approx||b.approx)return gap>=(Math.min(a.y,b.y)<0?500:150);
+  return gap>=3&&a.when!==b.when;
+}
+function quizPool(){return E.filter(e=>!ST.qon.length||e.s.some(s=>ST.qon.includes(s)));}
+function newQ(){
+  const pool=quizPool();let a,b,tries=0;
+  do{a=pool[Math.floor(Math.random()*pool.length)];b=pool[Math.floor(Math.random()*pool.length)];tries++;}
+  while((a===b||!fair(a,b))&&tries<500);
+  if(tries>=500){QZ=null;$("quiz").innerHTML=`<div class="empty">Pick more subjects to quiz on.</div>`;return;}
+  QZ={a,b,done:false};renderQuiz();
+}
+function qCard(e,k){return `<button class="qc" data-q="${k}" style="--rail:${rail(e)}"><span class="t" style="display:block">${esc(e.t)}</span>${tags(e)}<span class="yr">${esc(e.when)}</span></button>`;}
+function renderQuiz(){
+  $("qStreak").textContent=streak;$("qBest").textContent=ST.best;
+  if(!QZ)return;
+  const {a,b}=QZ;
+  $("quiz").innerHTML=`<div class="qcards ${QZ.done?"done":""}">${qCard(a,"a")}<div class="or">or</div>${qCard(b,"b")}</div><div id="qfb"></div>`;
+}
+$("quiz").onclick=e=>{
+  if(e.target.closest("#qNext")){newQ();return;}
+  const c=e.target.closest("[data-q]");if(!c||!QZ||QZ.done)return;
+  const pick=QZ[c.dataset.q],other=pick===QZ.a?QZ.b:QZ.a,right=pick.y<other.y;
+  QZ.done=true;streak=right?streak+1:0;if(streak>ST.best){ST.best=streak;saveST();}
+  renderQuiz();
+  const first=right?pick:other,second=right?other:pick;
+  document.querySelector(`[data-q="${first===QZ.a?"a":"b"}"]`).classList.add("right");
+  if(!right)document.querySelector(`[data-q="${pick===QZ.a?"a":"b"}"]`).classList.add("wrong");
+  $("qfb").innerHTML=`<div class="verdict ${right?"good":"bad"}">${right?"Right!":"Not quite"}<span>${esc(first.t)} came ${yearsBetween(first,second).replace("later","earlier")}.</span></div>
+    <button class="btn" id="qNext">Next pair</button>`;
+};
+function renderQFilters(){
+  const all=!ST.qon.length;
+  $("qfilters").innerHTML=`<button class="chip" data-qf="" aria-pressed="${all}">All</button>`+window.SUBJECTS.map(s=>`<button class="chip" data-qf="${s.id}" aria-pressed="${ST.qon.includes(s.id)}"><i style="background:${s.color}"></i>${esc(s.name)}</button>`).join("");
+}
+$("qfilters").onclick=e=>{const b=e.target.closest("[data-qf]");if(!b)return;const f=b.dataset.qf;
+  if(!f)ST.qon=[];else ST.qon=ST.qon.includes(f)?ST.qon.filter(x=>x!==f):[...ST.qon,f];
+  saveST();renderQFilters();streak=0;newQ();};
+
+/* ---------- tabs ---------- */
+function show(v){
+  ["time","threads","quiz"].forEach(x=>$("v-"+x).classList.toggle("hidden",x!==v));
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.dataset.tab===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+}
+document.querySelector("nav.tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;const t=b.dataset.tab;
+  if(t==="threads")renderThreads();if(t==="quiz"&&!QZ){renderQFilters();newQ();}
+  show(t);window.scrollTo(0,0);};
+
+renderFilters();renderTimeline();show("time");
+
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!(window.claude&&window.claude.use)){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
