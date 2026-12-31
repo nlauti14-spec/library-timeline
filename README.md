@@ -10,3 +10,8 @@ Race & Liberation, Pricing & Decisions, Linguistics, Marx & Power, Relation & Op
 
 Content lives in `events.js`. "c." marks estimated dates. Works offline after the first visit;
 when any file changes, bump `VERSION` in `sw.js`.
+
+## Feature ideas
+
+**Suggest a feature** in the app saves ideas on the device and submits them as GitHub issues on this repo
+(filled in, then confirmed on GitHub). The code is `ideas.js`, the same file in every app.
